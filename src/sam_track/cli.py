@@ -173,7 +173,7 @@ def track(
         typer.Option(
             "--seg-input",
             "-m",
-            help="seg.h5 file with masks to use as prompts or anchors.",
+            help="seg.h5 or .slp file with masks to use as prompts or anchors.",
         ),
     ] = None,
     seg_input_mode: Annotated[
@@ -215,7 +215,8 @@ def track(
         typer.Option(
             "--seg-output",
             "-S",
-            help="Custom path for segmentation output (implies --seg).",
+            help="Custom path for segmentation output (implies --seg). "
+            "Use .slp extension for sleap-io label image format.",
         ),
     ] = None,
     slp_output: Annotated[
@@ -779,7 +780,7 @@ def _run_tracking(
         )
 
     if seg_path:
-        seg_writer = SegmentationWriter(
+        seg_writer_kwargs = dict(
             output_path=seg_path,
             video_path=video,
             video_width=video_width,
@@ -789,6 +790,12 @@ def _run_tracking(
             total_frames=frames_to_process,
             obj_names=prompt.obj_names,
         )
+        if seg_path.suffix == ".slp":
+            from .outputs.label_image import LabelImageOutput
+
+            seg_writer = LabelImageOutput(**seg_writer_kwargs)
+        else:
+            seg_writer = SegmentationWriter(**seg_writer_kwargs)
 
     if slp_path and pose is not None:
         import sleap_io as sio

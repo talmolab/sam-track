@@ -1,4 +1,4 @@
-"""Mask prompt handler for seg.h5 files."""
+"""Mask prompt handler for seg.h5 and .slp label image files."""
 
 from pathlib import Path
 
@@ -9,10 +9,12 @@ from sam_track.prompts.base import Prompt, PromptHandler, PromptType
 
 
 class MaskPromptHandler(PromptHandler):
-    """Handler for mask prompts from seg.h5 files.
+    """Handler for mask prompts from seg.h5 or .slp label image files.
 
-    This handler loads segmentation masks from HDF5 files written by
-    SegmentationWriter and converts them to mask prompts for SAM3 tracking.
+    This handler loads segmentation masks from HDF5 files (SegmentationWriter)
+    or SLP label image files (LabelImageOutput) and converts them to mask
+    prompts for SAM3 tracking. The format is auto-detected by file extension.
+
     This enables iterative refinement workflows where previous tracking
     results (possibly manually corrected) are used to initialize new tracking.
 
@@ -21,25 +23,16 @@ class MaskPromptHandler(PromptHandler):
     - Multi-frame access via get_prompt() and labeled_frame_indices
     - Track-based object IDs and names from the source file
     - Resolution validation against target video
+    - Both .seg.h5 and .slp file formats
 
     Example:
         >>> handler = MaskPromptHandler("path/to/masks.seg.h5")
         >>> prompt = handler.load()
         >>> print(f"Loaded {prompt.num_objects} objects")
-        >>> for obj_id in prompt.obj_ids:
-        ...     print(f"  {obj_id}: {prompt.get_name(obj_id)}")
 
-        # Multi-frame access
-        >>> handler = MaskPromptHandler("masks.seg.h5")
-        >>> for frame_idx in handler.labeled_frame_indices:
-        ...     prompt = handler.get_prompt(frame_idx)
-        ...     print(f"Frame {frame_idx}: {prompt.num_objects} objects")
-
-        # With frame filtering
-        >>> handler = MaskPromptHandler(
-        ...     "masks.seg.h5",
-        ...     frame_idx=100  # Only use frame 100
-        ... )
+        # Also works with .slp label image files
+        >>> handler = MaskPromptHandler("path/to/masks.slp")
+        >>> prompt = handler.load()
     """
 
     def __init__(
@@ -69,10 +62,19 @@ class MaskPromptHandler(PromptHandler):
         """The type of prompt this handler produces."""
         return PromptType.ROI
 
-    def _get_reader(self) -> SegmentationReader:
-        """Get or create the segmentation reader (lazy loading)."""
+    def _get_reader(self):
+        """Get or create the appropriate reader (lazy loading).
+
+        Auto-detects format by file extension: .slp uses LabelImageReader,
+        anything else uses SegmentationReader.
+        """
         if self._reader is None:
-            self._reader = SegmentationReader(self.path)
+            if self.path.suffix == ".slp":
+                from sam_track.inputs.label_image import LabelImageReader
+
+                self._reader = LabelImageReader(self.path)
+            else:
+                self._reader = SegmentationReader(self.path)
         return self._reader
 
     @property

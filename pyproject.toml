@@ -22,11 +22,11 @@ dependencies = [
     "torch>=2.5.0",
     "torchvision>=0.20.0",
     # Hugging Face
-    "transformers>=5.0.0rc1",
+    "transformers>=5.0.0",
     "huggingface-hub>=0.26.0",
     "accelerate>=1.0.0",
     # Video and data I/O
-    "sleap-io[all]>=0.5.8",
+    "sleap-io[all]>=0.7.0,<0.8.0",  # local dev: "sleap-io[all] @ file:///home/talmo/code/sleap-io"
     "imageio>=2.34.0",
     "imageio-ffmpeg>=0.5.1",
     "h5py>=3.8.0",
@@ -63,20 +63,9 @@ packages = ["src/sam_track"]
 # =============================================================================
 # uv configuration for PyTorch with CUDA support
 # =============================================================================
-# Use CUDA 13.0 builds on Linux/Windows, fall back to PyPI on macOS (MPS)
 
-[[tool.uv.index]]
-name = "pytorch-cu130"
-url = "https://download.pytorch.org/whl/cu130"
-explicit = true
-
-[tool.uv.sources]
-torch = [
-    { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
-]
-torchvision = [
-    { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
-]
+[tool.uv]
+torch-backend = "auto"
 
 # =============================================================================
 # Code quality tools

@@ -15,11 +15,6 @@ from typing import TYPE_CHECKING
 import numpy as np
 import sleap_io as sio
 
-if not hasattr(sio, "LabelImageWriter"):
-    raise ImportError(
-        "sleap-io >= 0.6.5 is required for .slp label image support. "
-        f"Current version: {sio.__version__}"
-    )
 
 if TYPE_CHECKING:
     from ..tracker import TrackingResult

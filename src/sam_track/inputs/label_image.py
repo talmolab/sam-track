@@ -13,12 +13,6 @@ from pathlib import Path
 import numpy as np
 import sleap_io as sio
 
-if not hasattr(sio, "LabelImageWriter"):
-    raise ImportError(
-        "sleap-io >= 0.6.5 is required for .slp label image support. "
-        f"Current version: {sio.__version__}"
-    )
-
 
 class LabelImageReader:
     """Reader for segmentation masks from sleap-io SLP files.
